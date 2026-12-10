@@ -69,6 +69,7 @@ Keys paint within a second. If they stay blank, read `com.andriiklymiuk.corgi-ag
 | Prompt | type its text into the session in front, then Enter | - |
 | Budget | open corgi's dashboard when the daemon publishes one | - |
 | Mute | nothing rings for an hour - no toast, no phone push, no permission ping; the bell crosses out and counts down (`corgi agent mute`, corgi 2.22+) · press again to ring again | - |
+| Reviews | the pull requests that wait for you: green for yours that are approved with passing checks, amber for the ones you were asked to review, and the one a press opens named on the key (`corgi agent reviews`, read every two minutes). Tick *A hold merges* in the key's settings and a one-second hold merges the green one the way its repository's rules say |
 
 Statuses: **WORKING** (indigo), **SLOW** (amber: working but silent for 12 minutes), **NEEDS YOU** (amber, pulsing: a permission prompt, a question, an API failure), **DONE** (green), **LIMIT** (red: the account hit its usage limit; the key says when it resets), **IDLE** (30 min quiet), **CLOSED** (a pinned key whose session exited). The line under the label is what the session is doing (`Edit registry.go`, `Bash go test`) - or your own note, once you set one with `corgi agent note <session> "waiting on review"`. When the daemon wants a look, that line turns red and says why: `over budget 52.3M` (the session passed the budget `corgi agent cap` gave it, corgi 2.20.9+), the drift reason (`context 91%`), or `⚠ api·2 on registry.go` (another session on the same files - work crossing streams), `main moved 12 · conflicts in api.go` (corgi 2.22: main moved under the branch), `⚠ rm -rf …` (a destructive permission, in red - read it on the laptop). Your note still wins over all of those. The bar along the bottom is the context window: grey, amber past 60 %, red past 85 %, absent until the first turn finishes. A profile chip (`WK`) marks sessions under another Claude account; the elapsed time sits top right. A key flashes ⚠ once when a press could not land; `corgi agent doctor` says why.
 
@@ -89,6 +90,10 @@ Drag a **Prompt** key onto the deck and pick a preset in its settings - *continu
 A **Budget** key is one Claude account's usage: a ring for the five-hour window with the percentage inside, a bar for the seven-day one, and `resets 4:10pm`. Pick the account in the key's settings (the list comes from the board; you can also type a profile name). It turns red with `LIMIT` when a session under that account hit the limit, and the ring goes red when, at the current pace, the window runs out before it resets. The numbers are what Claude Code last fetched for that account (`/usage`, `corgi agent usage`), so they are as fresh as its last session. A press opens corgi's dashboard when the daemon publishes one.
 
 When the corgi daemon is not running every key reads `corgi OFF`; the plugin never starts it.
+
+## Reviews key
+
+Drag **Reviews** onto a key. It shows how many pull requests wait for a person and names the first: yours that is ready to merge, else the first you were asked to review. A press opens it in the browser. Merging from the deck is off until you tick it in the key's settings; then a one-second hold merges the green pull request on the key (`corgi agent reviews merge <link>`), and a short press still only opens it. Needs corgi 2.69 or newer and a workspace with `corgi agent watch` set up.
 
 ## Talk key
 

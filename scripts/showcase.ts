@@ -6,7 +6,7 @@
  *   npx -y tsx scripts/showcase.ts            # writes docs/media/showcase.html + keys/*.svg
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { renderBudgetKey, renderPromptKey, renderSvg, renderTalkKey, type KeyInput, type Frame } from "../src/render/key";
+import { renderBudgetKey, renderMuteKey, renderPromptKey, renderReviewsKey, renderSvg, renderTalkKey, type KeyInput, type Frame } from "../src/render/key";
 
 const keys: Record<string, KeyInput> = {
 	working: { index: 0, sessionId: "a", label: "corgi", profile: "default", status: "working", elapsedS: 15, detail: "Bash go test", host: "vscode-panel", context: 42 },
@@ -37,13 +37,17 @@ const fromUri = (uri: string): string => decodeURIComponent(uri.replace(/^data:i
 for (const state of ["idle", "rec", "off"] as const) {
 	svg[`talk-${state}`] = fromUri(renderTalkKey(state));
 }
-svg["talk-allow"] = fromUri(renderTalkKey("idle", { tool: "Bash", subject: "go test" }));
+svg["talk-allow"] = fromUri(renderTalkKey("idle", { tool: "Bash", subject: "go test", risk: "reads" }));
 svg["prompt-tests"] = fromUri(renderPromptKey("run the tests and fix what fails", true));
 svg["prompt-compact"] = fromUri(renderPromptKey("/compact", true));
 const resetsIn = (hours: number): string => new Date(Date.now() + hours * 3600 * 1000).toISOString();
 svg["budget-default"] = fromUri(renderBudgetKey({ profile: "default", fiveHour: 29, sevenDay: 15, resetsAt: resetsIn(2) }));
 svg["budget-work"] = fromUri(renderBudgetKey({ profile: "work", fiveHour: 88, sevenDay: 64, resetsAt: resetsIn(1), unsafe: true }));
-for (const name of ["talk-idle", "talk-rec", "talk-off", "talk-allow", "prompt-tests", "prompt-compact", "budget-default", "budget-work"]) {
+svg["reviews"] = fromUri(renderReviewsKey({ ready: 2, toReview: 1, ref: "api#418" }));
+svg["reviews-ask"] = fromUri(renderReviewsKey({ ready: 0, toReview: 3, ref: "web#233" }));
+svg["mute"] = fromUri(renderMuteKey(undefined, true));
+svg["mute-on"] = fromUri(renderMuteKey(resetsIn(0.7), true));
+for (const name of ["talk-idle", "talk-rec", "talk-off", "talk-allow", "prompt-tests", "prompt-compact", "budget-default", "budget-work", "reviews", "reviews-ask", "mute", "mute-on"]) {
 	writeFileSync(`${dir}/keys/${name}.svg`, svg[name]);
 }
 
@@ -54,33 +58,33 @@ const key = (name: string, frame: number): string => `<div class="key"><img src=
 
 type Copy = { title: string; text: string; legend?: boolean };
 const copies: Record<string, Copy> = {
-	mk2: { title: "Corgi Agent Deck", text: "Every Claude Code session on your Mac on its own key, its context window along the bottom. Press to jump to its window and terminal tab. Hold to pin. Talk answers a permission or dictates; Prompt sends a canned line; Budget shows your usage.", legend: true },
-	mini: { title: "Fits a Mini", text: "Five sessions and a Talk key. When more sessions run than keys, a +N key pages through the rest and turns amber when one of them needs you.", legend: true },
-	talk: { title: "Talk, Prompt, Budget", text: "Talk turns red while the session in front waits on a permission: press to allow, hold to deny. Press once to speak, again to send. Prompt keys type a line - continue, run the tests, /compact. Budget is the account's five-hour ring and seven-day bar.", legend: false },
-	states: { title: "Six states, one glance", text: "Indigo while it works, amber SLOW when it has gone quiet. Amber and pulsing when it needs you: a permission prompt, a question, an API failure. Green when done. Red with the reset time when the account hit its limit. Grey when idle or closed. The bar along the bottom is the context window.", legend: true },
+	mk2: { title: "Corgi Agent Deck", text: "Every Claude Code session on your Mac on its own key. Press one to go to its window. The other keys answer it, talk to it, and show what waits for you.", legend: true },
+	mini: { title: "Fits a Mini", text: "Five sessions and a Talk key. When more sessions run than keys, a +N key pages through the rest and turns amber when one of them needs you." },
+	talk: { title: "Keys that act", text: "Allow or deny a permission. Dictate, or send a line you type often. See an account's usage, the pull requests that wait for you, and mute every ring for an hour." },
+	states: { title: "Read it at a glance", text: "Indigo is working, and SLOW when it went quiet. Amber needs you. Green is done. Red hit its limit and shows when it resets. The bar along the bottom is the context window.", legend: true },
 };
 
 const html = (view: string, frame: number, elapsedShift: number, height = 1080): string => {
 	const f = frame % 2;
-	const mk2 = ["working", "needs", "done", "limited", "idle", "closed", "slow", "noted", "pager", "empty", "talk-allow", "prompt-tests", "prompt-compact", "budget-default", "budget-work"];
+	const mk2 = ["working", "needs", "done", "limited", "idle", "slow", "noted", "empty", "prompt-compact", "reviews", "talk-allow", "prompt-tests", "budget-default", "budget-work", "mute"];
 	const mini = ["working", "needs", "done", "limited", "pager", "talk-rec"];
-	const talk = ["needs", "talk-allow", "budget-work", "prompt-tests", "prompt-compact", "talk-rec"];
+	const talk = ["talk-allow", "talk-rec", "prompt-tests", "budget-work", "reviews", "mute-on"];
 	const states = ["working", "needs", "done", "limited", "slow", "closed"];
 	const names = view === "mini" ? mini : view === "talk" ? talk : view === "states" ? states : mk2;
 	const cols = view === "mk2" ? 5 : 3;
 	const copy = copies[view] ?? copies.mk2;
 	return `<!doctype html><meta charset="utf-8"><title>Corgi Agent Deck</title>
 <style>
-  html,body{margin:0;background:#0b0d12;width:1920px;height:${height}px;overflow:hidden;font-family:-apple-system,Inter,Helvetica,Arial,sans-serif;color:#e8e8e8}
-  .stage{position:relative;width:1920px;height:${height}px;display:flex;align-items:center;justify-content:center;gap:80px;background:radial-gradient(1200px 700px at 50% 40%,#171a22 0%,#0b0d12 70%)}
-  .deck{background:linear-gradient(180deg,#2b2e35,#15171c);border-radius:38px;padding:54px 58px;box-shadow:0 40px 120px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.08)}
-  .grid{display:grid;grid-template-columns:repeat(${cols},144px);gap:26px}
-  .key{width:144px;height:144px;border-radius:22px;background:#000;box-shadow:0 0 0 6px #23262d,0 0 0 8px #0c0d10,0 10px 22px rgba(0,0,0,.6);overflow:hidden}
+  html,body{margin:0;background:#0c0d10;width:1920px;height:${height}px;overflow:hidden;font-family:-apple-system,Inter,Helvetica,Arial,sans-serif;color:#e8e8e8}
+  .stage{position:relative;width:1920px;height:${height}px;display:flex;align-items:center;justify-content:center;gap:80px;background:#0c0d10}
+  .deck{zoom:${cols === 5 ? 1.1 : 1.45};background:#1b1d22;border:1px solid #2c2f36;border-radius:34px;padding:48px 52px}
+  .grid{display:grid;grid-template-columns:repeat(${cols},144px);gap:24px}
+  .key{width:144px;height:144px;border-radius:20px;background:#000;outline:5px solid #26292f;overflow:hidden}
   .key img{width:144px;height:144px;display:block}
   .copy{max-width:560px}
-  .copy h1{font-size:54px;margin:0 0 14px;letter-spacing:-.02em}
-  .copy p{font-size:24px;line-height:1.45;color:#b8bcc6;margin:0 0 22px}
-  .legend{display:flex;flex-wrap:wrap;gap:12px 22px;font-size:18px;color:#c9ccd3}
+  .copy h1{font-size:60px;line-height:1.1;margin:0 0 18px;letter-spacing:-.02em;font-weight:650}
+  .copy p{font-size:28px;line-height:1.45;color:#a3a9b5;margin:0 0 26px}
+  .legend{display:flex;flex-wrap:wrap;gap:12px 24px;font-size:20px;color:#a3a9b5}
   .legend b{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
 </style>
 <div class="stage">

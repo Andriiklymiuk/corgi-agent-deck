@@ -8,8 +8,12 @@ PROFILE="$(mktemp -d)"
 trap 'rm -rf "$PROFILE"' EXIT
 shot() { # <width,height> <out.png> <in.html>
   rm -f "$2"
-  "$CHROME" --headless=new --hide-scrollbars --disable-gpu --no-first-run --user-data-dir="$PROFILE" --window-size="$1" --screenshot="$PWD/$2" "file://$PWD/$3" >/dev/null 2>&1 || true
-  [ -s "$2" ] || { echo "no picture: $2" >&2; exit 1; }
+  # Headless Chrome aborts now and then: three tries before giving up.
+  for try in 1 2 3; do
+    "$CHROME" --headless=new --hide-scrollbars --disable-gpu --no-first-run --user-data-dir="$PROFILE" --window-size="$1" --screenshot="$PWD/$2" "file://$PWD/$3" >/dev/null 2>&1 || true
+    [ -s "$2" ] && return 0
+  done
+  echo "no picture: $2" >&2; exit 1
 }
 mkdir -p docs/media/frames
 for v in mk2 mini; do

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+
+<head lang="en">
+    <title>Corgi Agent Deck - Reviews</title>
+    <meta charset="utf-8" />
+    <script src="sdpi-components.js"></script>
+</head>
+
+<body>
+    <sdpi-item label="Hold">
+        <sdpi-checkbox setting="holdMerges" label="A hold merges the pull request on the key"></sdpi-checkbox>
+    </sdpi-item>
+    <sdpi-item label="">
+        <div style="font-size: 11px; opacity: .8; line-height: 1.5;">
+            Green: pull requests of yours that are approved with passing checks. Amber: ones somebody asked you to
+            review. The key names the one a press opens in the browser. The list is what
+            <code>corgi agent reviews</code> prints, read every two minutes and on a press.
+            With the box ticked, holding the key for a second merges the green one on it, the way its repository's
+            rules say; nothing merges on a short press.
+        </div>
+    </sdpi-item>
+</body>
+
+</html>

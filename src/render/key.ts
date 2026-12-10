@@ -209,7 +209,7 @@ export function renderTalkKey(state: TalkState, approve?: Approve): string {
 		`<rect x="60" y="30" width="24" height="44" rx="12" fill="${state === "rec" ? colors.alarm : "none"}"/>`,
 		`<path d="M48 62 a24 24 0 0 0 48 0"/><path d="M72 86 v14"/><path d="M58 102 h28"/>`,
 		"</g>",
-		text(72, 128, state === "rec" ? "REC · PRESS TO SEND" : state === "off" ? "OFF" : "TALK", `font-size="${fonts.word}" font-weight="700" letter-spacing="1" fill="${color}" text-anchor="middle"`),
+		text(72, 128, state === "rec" ? "PRESS TO SEND" : state === "off" ? "OFF" : "TALK", `font-size="${fonts.word}" font-weight="700" letter-spacing="1" fill="${color}" text-anchor="middle"`),
 	].join("");
 	return toDataUri(svg(body));
 }
@@ -567,4 +567,50 @@ export function muteCacheKey(mutedUntil: string | undefined, running: boolean, n
 	const until = mutedUntil ? Date.parse(mutedUntil) : NaN;
 	const muted = Number.isFinite(until) && until > now.getTime();
 	return [running ? 1 : 0, muted ? Math.round((until - now.getTime()) / 60000) : -1].join("|");
+}
+
+/** What a Reviews key shows: the pull requests that wait for a person. */
+export interface ReviewsFace {
+	/** Yours, approved and green. */
+	ready: number;
+	/** Somebody asked you to review these. */
+	toReview: number;
+	/** The one a press opens, as the forge names it: "api#418". */
+	ref?: string;
+	/** corgi could not read the forge. */
+	off?: boolean;
+	/** A hold merges the one on the key. */
+	holdMerges?: boolean;
+}
+
+export function reviewsCacheKey(face: ReviewsFace): string {
+	return [face.ready, face.toReview, face.ref ?? "", face.off ? 1 : 0, face.holdMerges ? 1 : 0].join("|");
+}
+
+export function renderReviewsKey(face: ReviewsFace): string {
+	const waiting = face.ready > 0 ? face.ready : face.toReview;
+	const color = face.off || waiting === 0 ? colors.dim : face.ready > 0 ? colors.done : colors.needs_input;
+	const word = face.off ? "OFF" : face.ready > 0 ? (face.holdMerges ? "HOLD TO MERGE" : "TO MERGE") : face.toReview > 0 ? "TO REVIEW" : "NOTHING WAITS";
+	const ref = face.ref && waiting > 0 ? ellipsizeMiddle(face.ref, detailChars) : "";
+	const body = [
+		!face.off && waiting > 0 ? `<rect width="${size}" height="5" fill="${color}"/>` : "",
+		// A branch that joins another: the mark of a pull request.
+		`<g fill="none" stroke="${color}" stroke-width="4" stroke-linecap="round"${face.off ? ' opacity="0.5"' : ""}>`,
+		`<circle cx="22" cy="26" r="5"/><circle cx="22" cy="52" r="5"/><circle cx="42" cy="26" r="5"/><path d="M22 31 v16"/><path d="M42 31 v4 a10 10 0 0 1 -10 10 h-5"/>`,
+		"</g>",
+		text(126, 32, "PRS", `font-size="${fonts.elapsed}" font-weight="700" letter-spacing="1" fill="${colors.dim}" text-anchor="end"`),
+		text(72, 90, face.off ? "–" : String(waiting), `font-size="46" font-weight="700" fill="${face.off || waiting === 0 ? colors.dim : colors.text}" text-anchor="middle"`),
+		ref ? text(72, 110, ref, `${mono} font-size="${fonts.detail}" fill="${colors.dim}" text-anchor="middle"`) : "",
+		text(72, 128, word, `font-size="${fonts.word}" font-weight="700" letter-spacing="1" fill="${color}" text-anchor="middle"`),
+	].join("");
+	return toDataUri(svg(body));
+}
+
+/** Keeps both ends of a name: "acme-storefront#1418" → "acme-s…t#1418". */
+export function ellipsizeMiddle(value: string, max: number): string {
+	if (value.length <= max) {
+		return value;
+	}
+	const tail = Math.ceil((max - 1) / 2);
+	return `${value.slice(0, max - 1 - tail)}…${value.slice(-tail)}`;
 }

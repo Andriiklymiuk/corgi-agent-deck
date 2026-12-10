@@ -77,7 +77,7 @@ describe("renderTalkKey", () => {
 		const rec = decodeURIComponent(renderTalkKey("rec"));
 		const off = decodeURIComponent(renderTalkKey("off"));
 		expect(idle).toContain(">TALK<");
-		expect(rec).toContain("REC · PRESS TO SEND");
+		expect(rec).toContain("PRESS TO SEND");
 		expect(rec).toContain('fill="#E5484D"');
 		expect(off).toContain(">OFF<");
 		expect(new Set([idle, rec, off]).size).toBe(3);

@@ -82,25 +82,25 @@ export class Corgi {
 	}
 
 	/** Runs `corgi <args>`. A missing binary is re-resolved once. */
-	async run(args: string[]): Promise<CliResult> {
+	async run(args: string[], timeoutMs: number = commandTimeoutMs): Promise<CliResult> {
 		let file: string;
 		try {
 			file = await this.resolve();
 		} catch (error) {
 			return { ok: false, daemonDown: false, stdout: "", stderr: String((error as Error).message), code: null };
 		}
-		let result = await this.deps.exec(file, args, commandTimeoutMs);
+		let result = await this.deps.exec(file, args, timeoutMs);
 		if (result.stderr.includes("ENOENT")) {
 			this.resolved = undefined;
 			file = await this.resolve().catch(() => file);
-			result = await this.deps.exec(file, args, commandTimeoutMs);
+			result = await this.deps.exec(file, args, timeoutMs);
 		}
 		return { ...result, ok: result.code === 0, daemonDown: isDaemonDown(result.code, result.stderr) };
 	}
 
 	/** Runs a command and parses its JSON output. */
-	async runJson<T>(args: string[]): Promise<JsonResult<T>> {
-		const result = await this.run(args);
+	async runJson<T>(args: string[], timeoutMs: number = commandTimeoutMs): Promise<JsonResult<T>> {
+		const result = await this.run(args, timeoutMs);
 		if (result.daemonDown) {
 			return { daemonDown: true };
 		}

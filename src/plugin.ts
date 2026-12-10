@@ -1,6 +1,7 @@
 import streamDeck from "@elgato/streamdeck";
 
 import { BudgetAction } from "./actions/budget";
+import { ReviewsAction } from "./actions/reviews";
 import { MuteAction } from "./actions/mute";
 import { PromptAction } from "./actions/prompt";
 import { SlotAction } from "./actions/slot";
@@ -40,12 +41,14 @@ const talk = new TalkAction({ watcher, corgi, log, sendKeystroke, lastFocused: (
 const prompt = new PromptAction({ watcher, corgi, log, typeText, lastFocused: () => slot.lastFocused() });
 const budget = new BudgetAction({ watcher, corgi, log, openUrl: (url) => streamDeck.system.openUrl(url), sendToPropertyInspector: (payload) => streamDeck.ui.sendToPropertyInspector(payload) });
 const mute = new MuteAction({ watcher, corgi, log });
+const reviews = new ReviewsAction({ corgi, log, openUrl: (url) => streamDeck.system.openUrl(url) });
 
 streamDeck.actions.registerAction(slot);
 streamDeck.actions.registerAction(talk);
 streamDeck.actions.registerAction(prompt);
 streamDeck.actions.registerAction(budget);
 streamDeck.actions.registerAction(mute);
+streamDeck.actions.registerAction(reviews);
 
 // The pulse for keys that need a person: one timer for the whole board,
 // running only while such a key is on screen.
